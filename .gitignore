@@ -2,5 +2,7 @@
 .build/
 .swiftpm/
 dist/
+*.log
+.env
 Support/AppIcon.iconset/
 Support/AppIcon.icns
