@@ -26,4 +26,4 @@ Guía de contexto y reglas para agentes que trabajen en este repositorio.
 1. **No usar `@State` en vistas SwiftUI** si el entorno compila solo con Command Line Tools (falla con `SwiftUIMacros.StateMacro not found`). Usar `ObservableObject` o `Timer.publish` + `.onReceive`.
 2. **No usar `MenuBarExtra(.window)` ni `Settings { EmptyView() }`**: usar `main.swift` + `NSStatusItem` + `NSPopover` para evitar desplazamientos verticales o ventanas vacías centradas.
 3. **Resolver recursos desde `Bundle.main` antes que `Bundle.module`** dentro de `.app` para evitar `fatalError` en tiempo de ejecución.
-4. **Habilidades y artefactos del repo:** Consultar `skills/macos-menubar-app/SKILL.md` y `artifacts/macos_menubar_app_lessons.md`.
+4. **Habilidades y artefactos:** Consultar la skill `macos-menubar-app` del plugin global `agente-dev-swift` y `artifacts/macos_menubar_app_lessons.md`.
