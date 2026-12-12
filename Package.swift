@@ -25,6 +25,11 @@ let package = Package(
                 .linkedFramework("ServiceManagement"),
                 .linkedFramework("UserNotifications")
             ]
+        ),
+        .testTarget(
+            name: "KeepActiveTests",
+            dependencies: ["KeepActive"],
+            path: "Tests/KeepActiveTests"
         )
     ]
 )
