@@ -7,9 +7,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private let soundManager = SoundManager()
     private let accessibilityManager = AccessibilityManager()
     private let launchAtLoginManager = LaunchAtLoginManager()
+    private let notificationManager = NotificationManager()
     private lazy var activityManager = ActivityManager(
         soundManager: soundManager,
-        accessibilityManager: accessibilityManager
+        accessibilityManager: accessibilityManager,
+        notificationManager: notificationManager
     )
 
     private var statusItem: NSStatusItem?
@@ -18,6 +20,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
+        notificationManager.configure()
         setupStatusItem()
         setupPopover()
         observeActivityState()
@@ -42,7 +45,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             activityManager: activityManager,
             soundManager: soundManager,
             accessibilityManager: accessibilityManager,
-            launchAtLoginManager: launchAtLoginManager
+            launchAtLoginManager: launchAtLoginManager,
+            notificationManager: notificationManager
         )
 
         let hostingController = NSHostingController(rootView: rootView)
@@ -86,6 +90,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
         accessibilityManager.refreshStatus()
         launchAtLoginManager.refreshStatus()
+        notificationManager.refreshStatus()
         activityManager.refreshIdleTime()
 
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)

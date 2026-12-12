@@ -7,6 +7,7 @@ struct MenuBarPopoverView: View {
     @ObservedObject var soundManager: SoundManager
     @ObservedObject var accessibilityManager: AccessibilityManager
     @ObservedObject var launchAtLoginManager: LaunchAtLoginManager
+    @ObservedObject var notificationManager: NotificationManager
 
     private let uiRefreshPublisher = Timer.publish(every: 1.0, on: .main, in: .common).autoconnect()
 
@@ -43,6 +44,7 @@ struct MenuBarPopoverView: View {
         .onAppear {
             accessibilityManager.refreshStatus()
             launchAtLoginManager.refreshStatus()
+            notificationManager.refreshStatus()
             activityManager.refreshIdleTime()
         }
         .onReceive(uiRefreshPublisher) { _ in
@@ -212,6 +214,29 @@ struct MenuBarPopoverView: View {
             }
             .toggleStyle(.switch)
             .controlSize(.small)
+
+            VStack(alignment: .leading, spacing: 3) {
+                Toggle(isOn: $notificationManager.isEnabled) {
+                    Label("Notificaciones", systemImage: notificationManager.isEnabled ? "bell" : "bell.slash")
+                        .font(.subheadline)
+                }
+                .toggleStyle(.switch)
+                .controlSize(.small)
+
+                if notificationManager.isEnabled && notificationManager.authorizationStatus == .denied {
+                    HStack(spacing: 4) {
+                        Text("Permiso denegado en el sistema.")
+                            .font(.caption2)
+                            .foregroundStyle(.orange)
+
+                        Button("Abrir Ajustes") {
+                            notificationManager.openSystemSettings()
+                        }
+                        .font(.caption2.weight(.medium))
+                        .buttonStyle(.link)
+                    }
+                }
+            }
 
             VStack(alignment: .leading, spacing: 3) {
                 Toggle(isOn: Binding(

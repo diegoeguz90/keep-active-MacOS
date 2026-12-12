@@ -41,12 +41,21 @@ final class ActivityManager: ObservableObject {
 
     private let soundManager: SoundManager
     private let accessibilityManager: AccessibilityManager
+    private let notificationManager: NotificationManager
     private var timer: Timer?
     private var assertionID: IOPMAssertionID = 0
+    private var previousIdleSeconds: TimeInterval = 0
+    private var breakStartDate: Date?
+    private var breakSimulationCount: Int = 0
 
-    init(soundManager: SoundManager, accessibilityManager: AccessibilityManager) {
+    init(
+        soundManager: SoundManager,
+        accessibilityManager: AccessibilityManager,
+        notificationManager: NotificationManager
+    ) {
         self.soundManager = soundManager
         self.accessibilityManager = accessibilityManager
+        self.notificationManager = notificationManager
 
         let saved = UserDefaults.standard.double(forKey: Self.intervalKey)
         if let parsed = ActivityInterval(rawValue: saved) {
@@ -77,9 +86,13 @@ final class ActivityManager: ObservableObject {
         }
 
         permissionMissing = false
+        previousIdleSeconds = Self.systemIdleSeconds()
+        breakStartDate = nil
+        breakSimulationCount = 0
         acquirePowerAssertion()
         isActive = true
         soundManager.play(.activate)
+        notificationManager.notify(.activated(intervalLabel: selectedInterval.label))
         refreshIdleTime()
         startTimer()
     }
@@ -88,13 +101,20 @@ final class ActivityManager: ObservableObject {
         guard isActive else { return }
         stopTimer()
         releasePowerAssertion()
+        breakStartDate = nil
+        breakSimulationCount = 0
+        previousIdleSeconds = 0
         isActive = false
         soundManager.play(.deactivate)
+        notificationManager.notify(.deactivated)
     }
 
     func shutdown() {
         stopTimer()
         releasePowerAssertion()
+        breakStartDate = nil
+        breakSimulationCount = 0
+        previousIdleSeconds = 0
         isActive = false
     }
 
@@ -127,22 +147,44 @@ final class ActivityManager: ObservableObject {
         let idle = Self.systemIdleSeconds()
         currentIdleSeconds = idle
 
-        guard idle >= selectedInterval.rawValue else { return }
+        if breakSimulationCount > 0 && (idle + 0.5) < previousIdleSeconds {
+            let duration = Date().timeIntervalSince(breakStartDate ?? Date())
+            notificationManager.notify(.breakEnded(duration: duration, simulations: breakSimulationCount))
+            breakStartDate = nil
+            breakSimulationCount = 0
+        }
+
+        guard idle >= selectedInterval.rawValue else {
+            previousIdleSeconds = idle
+            return
+        }
 
         guard accessibilityManager.refreshStatus() else {
             permissionMissing = true
             stopTimer()
             releasePowerAssertion()
+            breakStartDate = nil
+            breakSimulationCount = 0
+            previousIdleSeconds = 0
             isActive = false
             soundManager.play(.error)
+            notificationManager.notify(.permissionLost)
             return
         }
 
-        simulateMicroActivity()
+        simulateMicroActivity(idleAtTrigger: idle)
     }
 
-    private func simulateMicroActivity() {
+    private func simulateMicroActivity(idleAtTrigger: TimeInterval) {
         guard let currentPos = CGEvent(source: nil)?.location else { return }
+
+        if breakSimulationCount == 0 {
+            breakStartDate = Date().addingTimeInterval(-idleAtTrigger)
+        }
+        breakSimulationCount += 1
+        if breakSimulationCount == 1 {
+            notificationManager.notify(.activitySimulated(intervalLabel: selectedInterval.label))
+        }
 
         let mainBounds = CGDisplayBounds(CGMainDisplayID())
         let deltaX: CGFloat = (mainBounds.maxX - currentPos.x) < 2 ? -1 : 1
@@ -169,6 +211,7 @@ final class ActivityManager: ObservableObject {
         lastSimulationDate = Date()
         simulationCount += 1
         currentIdleSeconds = 0
+        previousIdleSeconds = 0
     }
 
     private func acquirePowerAssertion() {
